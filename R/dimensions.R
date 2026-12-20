@@ -199,7 +199,8 @@ analyze_groups <- function(grp_var, data) {
   # Size calculation aligned to `levels` order (robust to factor vs
   # character ordering and to absent factor levels).
   counts <- table(grp_data, useNA = "no")
-  sizes <- as.integer(counts[levels])
+  # Index by name: a logical `levels` would otherwise subset by position.
+  sizes <- as.integer(counts[as.character(levels)])
   names(sizes) <- levels
 
   list(
