@@ -129,6 +129,12 @@ This optimized version provides significant improvements:
 
 - Maintainability: Modular architecture with focused functions
 
+Rows with a missing value in the grouping variable are excluded from the
+table, with a message giving the number excluded. A grouping variable
+with no non-missing values is an error. Within a group, a categorical
+percentage is the level count divided by the group size, where the group
+size includes rows in which that variable is missing.
+
 ## Examples
 
 ``` r
