@@ -656,6 +656,10 @@ render_table_content <- function(blueprint, theme, format) {
   # 1. Pre-allocate a matrix to hold evaluated cell content.
   content_matrix <- matrix("", nrow = blueprint$nrows, ncol = blueprint$ncols)
 
+  # Checked here as well as per computation cell, because some tables
+  # (stratified, without p-values or totals) hold only content cells.
+  validate_stat_cache(blueprint, blueprint$metadata$data)
+
   # 2. Get all existing cell keys once.
   cell_keys <- ls(blueprint$cells, all.names = TRUE)
 
@@ -1302,6 +1306,7 @@ as.data.frame.table1_blueprint <- function(x, row.names = NULL, optional = FALSE
   if (is.null(data)) {
     stop("Data not available in blueprint metadata", call. = FALSE)
   }
+  validate_stat_cache(x, data)
 
   # Create result data frame
   result_df <- data.frame(matrix("", nrow = x$nrows, ncol = x$ncols),

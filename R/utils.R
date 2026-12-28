@@ -539,62 +539,76 @@ clear_stat_cache <- function(blueprint) {
   invisible(NULL)
 }
 
-#' Fingerprint a Data Frame for Cache Validation
+#' Record the Data a Blueprint Was Built From
 #'
-#' Produces a cheap descriptor used to detect that the data underlying a
-#' blueprint has been swapped between renders. It is O(p), not O(n), so
-#' it can be checked on every cell evaluation without cost. It detects a
-#' change in shape or column names, not a change in values within an
-#' identically shaped frame; the latter is unsupported, as the blueprint
-#' is documented to require that its data remain unchanged.
-#'
-#' @param data Data frame, or NULL
-#'
-#' @return A list describing the data, or NULL
-#' @keywords internal
-data_fingerprint <- function(data) {
-  if (is.null(data)) {
-    return(NULL)
-  }
-
-  list(nrow = nrow(data), ncol = ncol(data), names = names(data))
-}
-
-#' Validate the Cache Against the Current Data
-#'
-#' Compares the data now being evaluated against the data that populated
-#' the cache, and empties the cache if they differ. The fingerprint is
-#' stored inside the cache environment itself, under a reserved name,
-#' because the blueprint is a plain list and a write to its metadata
-#' would not survive the function call.
+#' Stores a reference to the blueprint's data in the cache environment,
+#' under the reserved name `.data_fingerprint`. A reference, not a copy:
+#' R values are immutable, so the stored binding keeps the original data
+#' and costs no memory beyond it. Called once, at the end of
+#' construction, so that a data change made before the first render is
+#' also detected.
 #'
 #' @param blueprint Table1Blueprint object
-#' @param data Data frame being evaluated
 #'
-#' @return TRUE if the cache is valid for this data, FALSE if it was
-#'   cleared, invisibly
+#' @return The blueprint, invisibly
+#' @keywords internal
+record_blueprint_data <- function(blueprint) {
+  cache <- blueprint$metadata$stat_cache
+  if (is.environment(cache) && !is.null(blueprint$metadata$data)) {
+    assign(".data_fingerprint", blueprint$metadata$data, envir = cache)
+  }
+  invisible(blueprint)
+}
+
+#' Check That a Blueprint's Data Is Unchanged
+#'
+#' A blueprint is a specification computed from one data frame: group
+#' sizes, percentage denominators, factor levels, strata, and the
+#' stratified cells are fixed at construction. Rendering it against other
+#' data cannot give a correct table, whether or not the result cache is
+#' emptied, so a data change is an error rather than a cache
+#' invalidation.
+#'
+#' The comparison uses `identical()`, which returns at once when both
+#' arguments are the same object (the usual case, so the check is
+#' constant-time per cell) and otherwise compares values exactly. A
+#' different object with equal values is accepted and becomes the
+#' stored reference, so later checks are again constant-time.
+#'
+#' @param blueprint Table1Blueprint object
+#' @param data Data frame about to be evaluated
+#'
+#' @return TRUE, invisibly; otherwise an error
 #' @keywords internal
 validate_stat_cache <- function(blueprint, data) {
   cache <- blueprint$metadata$stat_cache
-  if (is.null(cache)) {
-    return(invisible(FALSE))
+  if (!is.environment(cache)) {
+    return(invisible(TRUE))
   }
 
-  fingerprint <- data_fingerprint(data)
   stored <- mget(".data_fingerprint",
     envir = cache, ifnotfound = list(NULL), inherits = FALSE
   )[[1]]
 
   if (is.null(stored)) {
-    assign(".data_fingerprint", fingerprint, envir = cache)
+    # Blueprints not built by table1() (for example, assembled by hand)
+    # have no record; adopt the first data evaluated.
+    if (!is.null(data)) {
+      assign(".data_fingerprint", data, envir = cache)
+    }
     return(invisible(TRUE))
   }
 
-  if (!identical(stored, fingerprint)) {
-    clear_stat_cache(blueprint)
-    assign(".data_fingerprint", fingerprint, envir = cache)
-    return(invisible(FALSE))
+  if (!identical(stored, data)) {
+    stop(
+      "The data of this table1 blueprint differ from the data it was ",
+      "built from. A blueprint's group sizes, levels, and strata are ",
+      "fixed at construction, so it cannot be rendered against other ",
+      "data. Call table1() again with the new data.",
+      call. = FALSE
+    )
   }
 
+  assign(".data_fingerprint", data, envir = cache)
   invisible(TRUE)
 }
