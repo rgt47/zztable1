@@ -315,7 +315,7 @@
 <div class="section level3">
 <h3 id="performance">Performance<a class="anchor" aria-label="anchor" href="#performance"></a>
 </h3>
-<p>Cell statistics are computed on the first render and cached in the blueprint, so later renders of the same blueprint (for example to console and then to LaTeX) reuse the cached values. <code>NEWS.md</code> (version 0.6.0) records the timings measured when the cache was repaired.</p>
+<p>Cell statistics are computed on the first render and cached in the blueprint, so later renders of the same blueprint (for example to console and then to LaTeX) reuse the cached values. <code>NEWS.md</code> (version 0.6.0) records the timings measured when the cache was repaired. A blueprint is tied to the data it was built from; to tabulate different data, call <code><a href="reference/table1.html">table1()</a></code> again (rendering a blueprint whose stored data has been replaced is an error).</p>
 </div>
 <div class="section level3">
 <h3 id="api-reference">API Reference<a class="anchor" aria-label="anchor" href="#api-reference"></a>

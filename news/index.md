@@ -13,6 +13,19 @@
   `continuous_test = "wilcox"`) silently ran the t-test. Matching is
   exact; abbreviations are not expanded.
 
+- Rendering a blueprint (`render_*()`,
+  [`print()`](https://rdrr.io/r/base/print.html),
+  [`as.data.frame()`](https://rdrr.io/r/base/as.data.frame.html), or
+  `evaluate_cell(..., blueprint = )`) whose stored data differs from the
+  data it was built from is now an error. Previously the result cache
+  was checked only against the number of rows, the number of columns,
+  and the column names, so a same-shape data frame with different values
+  was rendered from stale cached results. Emptying the cache would not
+  have been enough: group sizes, percentage denominators, levels, and
+  strata are fixed when the blueprint is built. The check costs nothing
+  measurable when the data are unchanged. A copy of the data with equal
+  values is accepted.
+
 ### Bug fixes
 
 - Categorical counts and percentages were wrong whenever the data

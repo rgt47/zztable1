@@ -592,7 +592,7 @@ system.time({
 })
 ```
 
-user system elapsed 0.014 0.000 0.014
+user system elapsed 0.009 0.000 0.008
 
 ## Available Themes
 

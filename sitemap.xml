@@ -69,7 +69,6 @@
 <url><loc>https://rgt47.github.io/zztable1/reference/create_theme.html</loc></url>
 <url><loc>https://rgt47.github.io/zztable1/reference/create_theme_bundle.html</loc></url>
 <url><loc>https://rgt47.github.io/zztable1/reference/customize_theme.html</loc></url>
-<url><loc>https://rgt47.github.io/zztable1/reference/data_fingerprint.html</loc></url>
 <url><loc>https://rgt47.github.io/zztable1/reference/detach_blueprint.html</loc></url>
 <url><loc>https://rgt47.github.io/zztable1/reference/detect_row_groups.html</loc></url>
 <url><loc>https://rgt47.github.io/zztable1/reference/detect_variable_type.html</loc></url>
@@ -161,6 +160,7 @@
 <url><loc>https://rgt47.github.io/zztable1/reference/print.table_dimensions.html</loc></url>
 <url><loc>https://rgt47.github.io/zztable1/reference/print.theme_bundle.html</loc></url>
 <url><loc>https://rgt47.github.io/zztable1/reference/process_footnote_type.html</loc></url>
+<url><loc>https://rgt47.github.io/zztable1/reference/record_blueprint_data.html</loc></url>
 <url><loc>https://rgt47.github.io/zztable1/reference/register_s3_method.html</loc></url>
 <url><loc>https://rgt47.github.io/zztable1/reference/register_theme.html</loc></url>
 <url><loc>https://rgt47.github.io/zztable1/reference/render_console.html</loc></url>

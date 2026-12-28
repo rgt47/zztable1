@@ -266,7 +266,11 @@ display_table(baseline_table, trial_data)
 Cell statistics are computed on the first render and cached in the
 blueprint, so later renders of the same blueprint (for example to
 console and then to LaTeX) reuse the cached values. `NEWS.md` (version
-0.6.0) records the timings measured when the cache was repaired.
+0.6.0) records the timings measured when the cache was repaired. A
+blueprint is tied to the data it was built from; to tabulate different
+data, call
+[`table1()`](https://rgt47.github.io/zztable1/reference/table1.md) again
+(rendering a blueprint whose stored data has been replaced is an error).
 
 ### API Reference
 
