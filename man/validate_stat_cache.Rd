@@ -2,24 +2,31 @@
 % Please edit documentation in R/utils.R
 \name{validate_stat_cache}
 \alias{validate_stat_cache}
-\title{Validate the Cache Against the Current Data}
+\title{Check That a Blueprint's Data Is Unchanged}
 \usage{
 validate_stat_cache(blueprint, data)
 }
 \arguments{
 \item{blueprint}{Table1Blueprint object}
 
-\item{data}{Data frame being evaluated}
+\item{data}{Data frame about to be evaluated}
 }
 \value{
-TRUE if the cache is valid for this data, FALSE if it was
-  cleared, invisibly
+TRUE, invisibly; otherwise an error
 }
 \description{
-Compares the data now being evaluated against the data that populated
-the cache, and empties the cache if they differ. The fingerprint is
-stored inside the cache environment itself, under a reserved name,
-because the blueprint is a plain list and a write to its metadata
-would not survive the function call.
+A blueprint is a specification computed from one data frame: group
+sizes, percentage denominators, factor levels, strata, and the
+stratified cells are fixed at construction. Rendering it against other
+data cannot give a correct table, whether or not the result cache is
+emptied, so a data change is an error rather than a cache
+invalidation.
+}
+\details{
+The comparison uses `identical()`, which returns at once when both
+arguments are the same object (the usual case, so the check is
+constant-time per cell) and otherwise compares values exactly. A
+different object with equal values is accepted and becomes the
+stored reference, so later checks are again constant-time.
 }
 \keyword{internal}

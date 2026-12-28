@@ -80,6 +80,12 @@ NULL
 #' where the group size includes rows in which that variable is
 #' missing.
 #'
+#' A blueprint is tied to the data it was built from: group sizes,
+#' levels, and strata are fixed at construction, and statistics are
+#' cached on first render. Rendering a blueprint whose stored data has
+#' been replaced is an error; call \code{table1()} again with the new
+#' data.
+#'
 #' @examples
 #' \dontrun{
 #' # Basic usage
@@ -180,6 +186,8 @@ table1 <- function(formula, data, strata = NULL, block = NULL,
 
   # Step 4: Populate and theme
   blueprint <- finalize_blueprint(blueprint, components$data, components$dimensions, theme)
+
+  record_blueprint_data(blueprint)
 
   # Population is complete; from here on, edits copy before writing.
   blueprint$metadata$copy_on_write <- TRUE

@@ -247,7 +247,9 @@ Cell statistics are computed on the first render and cached in the
 blueprint, so later renders of the same blueprint (for example to
 console and then to LaTeX) reuse the cached values. `NEWS.md`
 (version 0.6.0) records the timings measured when the cache was
-repaired.
+repaired. A blueprint is tied to the data it was built from; to
+tabulate different data, call `table1()` again (rendering a blueprint
+whose stored data has been replaced is an error).
 
 ### API Reference
 

@@ -432,9 +432,9 @@ evaluate_cell.default <- function(cell, data, env = parent.frame(),
 evaluate_computation_cell <- function(cell, data, env, force_recalc, blueprint = NULL) {
   use_cache <- !is.null(blueprint) && !is.null(cell$cache_key)
 
-  # Discard the cache if the data underlying the blueprint has been
-  # swapped since it was populated, so that a stale value is never
-  # returned for the new data.
+  # Refuse data other than the data the blueprint was built from: the
+  # cached values and the construction-time denominators would both be
+  # stale.
   if (use_cache) {
     validate_stat_cache(blueprint, data)
   }

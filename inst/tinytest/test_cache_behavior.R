@@ -93,9 +93,10 @@ expect_true(
   info = "the replacement cell's content must be rendered"
 )
 
-## Swapping in data of a different shape must empty the cache, so that
-## results computed from the previous data cannot leak into the new
-## table.
+## Swapping in other data must be refused. Group sizes, levels, and
+## strata are fixed at construction, so neither the cached values nor a
+## recomputation would give the table for the new data
+## (test_data_change.R covers this in detail).
 bp2 <- table1(group ~ age + sex, data = dat)
 invisible(render_console(bp2))
 expect_true(
@@ -106,10 +107,9 @@ expect_true(
 wider <- make_data()
 wider$extra <- rnorm(nrow(wider))
 bp2$metadata$data <- wider
-invisible(render_console(bp2))
-expect_true(
-  length(cache_keys(bp2)) > 0,
-  info = "cache should repopulate against the new data"
+expect_error(
+  render_console(bp2), "Call table1\\(\\) again",
+  info = "rendering against different data must be refused"
 )
 
 ## force_recalc must bypass the cache entirely.
