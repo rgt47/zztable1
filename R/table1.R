@@ -73,6 +73,13 @@ NULL
 #'   \item Maintainability: Modular architecture with focused functions
 #' }
 #'
+#' Rows with a missing value in the grouping variable are excluded from
+#' the table, with a message giving the number excluded. A grouping
+#' variable with no non-missing values is an error. Within a group, a
+#' categorical percentage is the level count divided by the group size,
+#' where the group size includes rows in which that variable is
+#' missing.
+#'
 #' @examples
 #' \dontrun{
 #' # Basic usage
@@ -325,6 +332,27 @@ parse_formula <- function(formula, data, totals, pvalue) {
       call. = FALSE)
   }
 
+  # A row with no group cannot be tabulated by group. It is excluded
+  # here, once, so that every cell, total, and test sees the same rows;
+  # gtsummary and tableone exclude such rows as well.
+  n_group_na <- 0L
+  if (has_groups) {
+    group_na <- is.na(data[[grp_var]])
+    n_group_na <- sum(group_na)
+    if (n_group_na == nrow(data)) {
+      stop("Grouping variable '", grp_var, "' has only missing values",
+        call. = FALSE)
+    }
+    if (n_group_na > 0L) {
+      message(
+        "table1(): excluded ", n_group_na,
+        if (n_group_na == 1L) " row" else " rows",
+        " with a missing value in grouping variable '", grp_var, "'"
+      )
+      data <- data[!group_na, , drop = FALSE]
+    }
+  }
+
   list(
     x_vars = x_vars,
     grp_var = grp_var,
@@ -332,6 +360,7 @@ parse_formula <- function(formula, data, totals, pvalue) {
     all_vars = all_vars,
     strata_var = strata_var,
     dummy_var = if (!has_groups) grp_var else NULL,
+    n_group_na = n_group_na,
     data = data
   )
 }
@@ -747,7 +776,8 @@ populate_factor_variable <- function(blueprint, var_name, data,
       blueprint[level_row, data_col] <- Cell(
         type = "computation",
         data_subset = substitute(
-          data[data[[var_name]] == level_val & data[[grp_name]] == group_val, ],
+          data[which(data[[var_name]] == level_val &
+            data[[grp_name]] == group_val), ],
           list(
             var_name = var_name, level_val = level_value,
             grp_name = grp_var, group_val = group_level
@@ -776,7 +806,7 @@ populate_factor_variable <- function(blueprint, var_name, data,
       blueprint[level_row, totals_col] <- Cell(
         type = "computation",
         data_subset = substitute(
-          data[data[[var_name]] == level_val, ],
+          data[which(data[[var_name]] == level_val), ],
           list(var_name = var_name, level_val = level_value)
         ),
         computation = create_factor_computation_totals(data),
@@ -830,14 +860,12 @@ populate_binary_variable <- function(blueprint, var_name, data,
   for (col_idx in seq_along(group_levels)) {
     group_level <- group_levels[col_idx]
     data_col <- col_idx + 1L
-    group_total <- nrow(
-      data[data[[grp_var]] == group_level, ]
-    )
+    group_total <- sum(data[[grp_var]] == group_level, na.rm = TRUE)
 
     blueprint[start_row, data_col] <- Cell(
       type = "computation",
       data_subset = substitute(
-        data[data[[vn]] == lv & data[[gn]] == gv, ],
+        data[which(data[[vn]] == lv & data[[gn]] == gv), ],
         list(vn = var_name, lv = pos_level,
              gn = grp_var, gv = group_level)
       ),
@@ -856,7 +884,7 @@ populate_binary_variable <- function(blueprint, var_name, data,
     blueprint[start_row, totals_col] <- Cell(
       type = "computation",
       data_subset = substitute(
-        data[data[[vn]] == lv, ],
+        data[which(data[[vn]] == lv), ],
         list(vn = var_name, lv = pos_level)
       ),
       computation = substitute({
@@ -915,7 +943,7 @@ populate_numeric_variable <- function(blueprint, var_name, data,
     blueprint[start_row, data_col] <- Cell(
       type = "computation",
       data_subset = substitute(
-        data[[var_name]][data[[grp_name]] == group_val],
+        data[[var_name]][which(data[[grp_name]] == group_val)],
         list(var_name = var_name, grp_name = grp_var, group_val = group_level)
       ),
       computation = get_numeric_summary_expression(
@@ -962,7 +990,7 @@ populate_numeric_variable <- function(blueprint, var_name, data,
 #' @keywords internal
 create_factor_computation <- function(grp_var, group_level, data) {
   # Pre-calculate group total for efficiency
-  group_total <- nrow(data[data[[grp_var]] == group_level, ])
+  group_total <- sum(data[[grp_var]] == group_level, na.rm = TRUE)
 
   substitute(
     {
@@ -1444,10 +1472,11 @@ populate_factor_variable_stratified <- function(blueprint, var_name, stratum_dat
         # For stratified analysis, we need to filter by the group level in the stratum data
         if (!is.null(group_var)) {
           # Use the actual group variable
-          subset_data <- stratum_data[stratum_data[[group_var]] == group &
-            stratum_data[[var_name]] == level &
-            !is.na(stratum_data[[var_name]]), ]
-          n_total_group <- nrow(stratum_data[stratum_data[[group_var]] == group, ])
+          subset_data <- stratum_data[which(
+            stratum_data[[group_var]] == group &
+              stratum_data[[var_name]] == level), ]
+          n_total_group <- sum(stratum_data[[group_var]] == group,
+            na.rm = TRUE)
         } else {
           # Fallback: assume group levels are column names, filter by them
           # This is a simplified approach for when we can't find the group variable
@@ -1476,10 +1505,11 @@ populate_factor_variable_stratified <- function(blueprint, var_name, stratum_dat
       blueprint[current_row, totals_col] <- Cell(
         type = "computation",
         data_subset = substitute(
-          data[data[[strata_var]] == strata_val & data[[var_name]] == level_val & !is.na(data[[strata_var]]), ],
+          data[which(data[[strata_var]] == strata_val &
+            data[[var_name]] == level_val), ],
           list(strata_var = blueprint$metadata$options$strata, var_name = var_name, level_val = level, strata_val = current_stratum)
         ),
-        computation = create_factor_computation_totals(blueprint$metadata$data),
+        computation = create_factor_computation_totals(stratum_data),
         dependencies = c("data", var_name, blueprint$metadata$options$strata)
       )
       current_row <- current_row + 1
@@ -1528,8 +1558,9 @@ populate_numeric_variable_stratified <- function(blueprint, var_name, stratum_da
     # Populate data for each group
     for (j in seq_along(group_levels)) {
       group <- group_levels[j]
-      subset_data <- stratum_data[stratum_data[[group_var]] == group &
-        !is.na(stratum_data[[var_name]]), ]
+      subset_data <- stratum_data[which(
+        stratum_data[[group_var]] == group &
+          !is.na(stratum_data[[var_name]])), ]
 
       if (nrow(subset_data) > 0) {
         values <- subset_data[[var_name]]

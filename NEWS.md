@@ -12,6 +12,29 @@
 
 ## Bug fixes
 
+* Categorical counts and percentages were wrong whenever the data
+  contained missing values. A row with a missing grouping variable was
+  counted in every group, and a row with a missing categorical
+  variable was counted under every level of that variable within its
+  group, so level counts could exceed the group size. P-values were
+  computed correctly, so the printed counts contradicted them. The
+  error affected ordinary, collapsed-binary (`nejm`), totals, and
+  stratified layouts. Rows with a missing grouping variable are now
+  excluded once, at construction, with a message giving the number
+  excluded, and an entirely missing grouping variable is an error.
+  Tables built from data with no missing grouping or categorical
+  values are unchanged.
+
+* A logical (`TRUE`/`FALSE`) grouping variable caused `table1()` to
+  fail with "'names' attribute [2] must be the same length as the
+  vector [1]". It now produces the same table as the equivalent
+  character grouping variable.
+
+* In stratified tables with `totals = TRUE`, Total-column percentages
+  were divided by the size of the whole dataset rather than the
+  stratum, so they summed to less than 100% within each stratum. They
+  now use the stratum size.
+
 * `footnotes$general` given as a list of strings, as in the package
   guide vignette, was silently dropped; only a character vector was
   used. Both forms are now accepted and give the same output.
